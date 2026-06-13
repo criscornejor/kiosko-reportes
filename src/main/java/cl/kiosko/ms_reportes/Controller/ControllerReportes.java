@@ -10,6 +10,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 @RestController
 @RequestMapping("v1/kiosko/reportes")
@@ -20,22 +22,35 @@ public class ControllerReportes {
 
     @PostMapping
     public ResponseEntity<ReporteResponseDTO> crearReporte(@Valid @RequestBody ReporteRequestDTO requestDTO) {
-        return new ResponseEntity<>(reportesService.crearReporte(requestDTO), HttpStatus.CREATED);
+        ReporteResponseDTO response = reportesService.crearReporte(requestDTO);
+        response.add(linkTo(methodOn(ControllerReportes.class).obtenerReportePorId(response.getId())).withSelfRel());
+        response.add(linkTo(methodOn(ControllerReportes.class).obtenerReportes(null)).withRel("reportes"));
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     @GetMapping
     public ResponseEntity<Page<ReporteResponseDTO>> obtenerReportes(Pageable pageable) {
-        return ResponseEntity.ok(reportesService.obtenerReportes(pageable));
+        Page<ReporteResponseDTO> reportes = reportesService.obtenerReportes(pageable);
+        reportes.forEach(reporte -> 
+            reporte.add(linkTo(methodOn(ControllerReportes.class).obtenerReportePorId(reporte.getId())).withSelfRel())
+        );
+        return ResponseEntity.ok(reportes);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ReporteResponseDTO> obtenerReportePorId(@PathVariable Long id) {
-        return ResponseEntity.ok(reportesService.obtenerReportePorId(id));
+        ReporteResponseDTO response = reportesService.obtenerReportePorId(id);
+        response.add(linkTo(methodOn(ControllerReportes.class).obtenerReportePorId(id)).withSelfRel());
+        response.add(linkTo(methodOn(ControllerReportes.class).obtenerReportes(null)).withRel("reportes"));
+        return ResponseEntity.ok(response);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<ReporteResponseDTO> actualizarReporte(@PathVariable Long id, @Valid @RequestBody ReporteRequestDTO requestDTO) {
-        return ResponseEntity.ok(reportesService.actualizarReporte(id, requestDTO));
+        ReporteResponseDTO response = reportesService.actualizarReporte(id, requestDTO);
+        response.add(linkTo(methodOn(ControllerReportes.class).obtenerReportePorId(id)).withSelfRel());
+        response.add(linkTo(methodOn(ControllerReportes.class).obtenerReportes(null)).withRel("reportes"));
+        return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/{id}")
